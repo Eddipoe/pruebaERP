@@ -1,0 +1,107 @@
+{
+  "theme_and_archetype": {
+    "domain": "hybrid_fullstack ERP dashboard",
+    "theme": "LIGHT",
+    "archetype": "4 (Swiss & High-Contrast)",
+    "reasoning": "Dashboards require objective clarity, functional density, and authority. The Notion-style ERP fits perfectly into a Swiss brutalist/minimalist archetype where structure and grid take precedence over decoration."
+  },
+  "typography": {
+    "heading_family": "Manrope",
+    "body_family": "IBM Plex Sans",
+    "mono_family": "JetBrains Mono",
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl tracking-tighter font-extrabold text-slate-900",
+      "h2": "text-2xl sm:text-3xl tracking-tight font-bold text-slate-900",
+      "h3": "text-xl sm:text-2xl tracking-tight font-semibold text-slate-800",
+      "h4": "text-lg sm:text-xl font-medium text-slate-800",
+      "body": "text-sm sm:text-base leading-relaxed text-slate-700",
+      "overline": "text-xs font-bold uppercase tracking-[0.2em] text-slate-500"
+    }
+  },
+  "color_palette": {
+    "background": {
+      "app": "#F8F9FA",
+      "surface": "#FFFFFF",
+      "sidebar": "#F1F5F9"
+    },
+    "text": {
+      "primary": "#0F172A",
+      "secondary": "#475569",
+      "muted": "#94A3B8"
+    },
+    "brand": {
+      "primary": "#0047FF",
+      "hover": "#003BCC",
+      "active": "#002EB3",
+      "text_on_primary": "#FFFFFF"
+    },
+    "status": {
+      "success_bg": "#DCFCE7",
+      "success_text": "#166534",
+      "warning_bg": "#FEF9C3",
+      "warning_text": "#854D0E",
+      "danger_bg": "#FEE2E2",
+      "danger_text": "#991B1B",
+      "info_bg": "#DBEAFE",
+      "info_text": "#1E40AF"
+    },
+    "borders": {
+      "default": "#E2E8F0",
+      "focus": "#0047FF"
+    }
+  },
+  "spacing_and_layout": {
+    "grid_strategy": "MODE B: THE 'CONTROL ROOM' GRID. Base: grid-cols-1 md:grid-cols-3 lg:grid-cols-4. Tight gaps (gap-4 or gap-6).",
+    "paddings": "Containers must use p-6 or p-8 internal padding. Density is high but controlled.",
+    "radii": "Max 8px (rounded-lg). Sharp, clean Notion-style corners.",
+    "alignment": "Left-align forms, lists, and dense content. Center-align empty states or specific modal actions."
+  },
+  "components": {
+    "surfaces": "Flat backgrounds, 1px borders (border-slate-200), NO default drop shadows.",
+    "glassmorphism": "Used ONLY for sticky headers or command palettes. bg-white/70 backdrop-blur-xl border-b border-black/5.",
+    "buttons": "Solid primary for main CTA. Outline or Ghost for secondary. Always explicitly set hover text color.",
+    "tables": "Dense. border-collapse. Subdued header backgrounds (bg-slate-50). Sticky headers. Hover states on rows.",
+    "sidebar": "Collapsible left sidebar. bg-slate-50. Active state gets a subtle bg-slate-200 or brand accent line.",
+    "forms": "Left-aligned labels. Shadcn inputs with clean borders. 2-column bento forms for wide screens."
+  },
+  "motion_and_interactions": {
+    "hover": "Slight lift (-translate-y-px) and shadow-sm for interactive cards.",
+    "transitions": "transition-all duration-200 ease-in-out.",
+    "focus": "High contrast ring. focus:ring-2 focus:ring-blue-600 focus:outline-none.",
+    "accessibility": "MUST respect prefers-reduced-motion."
+  },
+  "localization_and_formatting": {
+    "language": "es-CL",
+    "currency": "CLP ($) with dot as thousands separator (e.g. $1.500.000)",
+    "date": "dd/mm/yyyy",
+    "tax_id": "RUT formatted as XX.XXX.XXX-X"
+  },
+  "media": {
+    "image_urls": [
+      {
+        "category": "login_background",
+        "url": "https://images.pexels.com/photos/3137072/pexels-photo-3137072.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Abstract architectural structure for login page split-screen."
+      },
+      {
+        "category": "user_avatar",
+        "url": "https://images.unsplash.com/photo-1629507313712-f21468afdf2e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzV8MHwxfHNlYXJjaHwyfHxwcm9mZXNzaW9uYWwlMjBidXNpbmVzcyUyMHBvcnRyYWl0fGVufDB8fHx8MTc3NjkyNTM2OHww&ixlib=rb-4.1.0&q=85",
+        "description": "Professional business portrait for user profile placeholder."
+      }
+    ],
+    "icons": {
+      "library": "lucide-react",
+      "instruction": "Use lucide-react with 1.5px to 2px stroke width."
+    }
+  },
+  "instructions_to_main_agent": [
+    "CRITICAL: ALL text, placeholders, labels, and dummy data MUST be in Spanish.",
+    "CRITICAL: Adhere to Chilean formatting rules for dates (dd/mm/yyyy), currency (CLP), and tax IDs (RUT).",
+    "Implement the UI using a sidebar navigation pattern inspired by Notion and SaaS ERPs.",
+    "Prioritize optical alignment and high data density. Use the 'Control Room' grid layout for the dashboard.",
+    "Build the dashboard with KPIs (ingresos, costos, rentabilidad) and an activities Kanban/table.",
+    "Use standard Shadcn components for complex interactions (Select, Dialog, Command). Do not use raw HTML selects or modals.",
+    "Add 'data-testid' attributes to all interactive and key informational elements (kebab-case, role-based).",
+    "Ensure deep contrast for text visibility. Do not use pure gray; tint it with slate/blue."
+  ]
+}
