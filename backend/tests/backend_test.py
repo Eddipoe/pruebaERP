@@ -1,13 +1,16 @@
 """
-ERP Platform Backend API tests (pytest)
-Covers: auth, parties, activities, events, products/movements, sales, time-entries, dashboard
+Cibernos · Control de Gestión Operativa — Backend API tests (pytest)
+Covers: auth, workers, projects, rendiciones, files/upload, sales attachment,
+activities w/ worker+project, time-entries w/ worker+project, dashboard KPIs,
+analytics margins, report exports (xlsx + pdf).
 """
 import os
+import io
 import time
 import pytest
 import requests
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://gestor-operativo.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
 SESSION_TOKEN = os.environ.get("TEST_SESSION_TOKEN")
 
@@ -21,237 +24,277 @@ def token():
 @pytest.fixture(scope="session")
 def client(token):
     s = requests.Session()
-    s.headers.update({"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    s.headers.update({"Authorization": f"Bearer {token}"})
     return s
 
 
-# ---------- Health & auth ----------
-def test_root():
-    r = requests.get(f"{API}/")
-    assert r.status_code == 200
-    assert r.json().get("status") == "ok"
+@pytest.fixture(scope="session")
+def jclient(client):
+    client.headers.update({"Content-Type": "application/json"})
+    return client
 
 
-def test_auth_me_unauthenticated():
-    r = requests.get(f"{API}/auth/me")
-    assert r.status_code == 401
-
-
-def test_activities_unauthenticated():
-    r = requests.get(f"{API}/activities")
-    assert r.status_code == 401
-
-
-def test_auth_me_authenticated(client):
-    r = client.get(f"{API}/auth/me")
-    assert r.status_code == 200, r.text
-    data = r.json()
-    assert data["email"] == "admin@test.local"
-    assert data["role"] == "admin"
-
-
-# ---------- Parties ----------
 state = {}
 
 
-def test_create_party_cliente(client):
-    payload = {"kind": "cliente", "business_name": "TEST_Cliente_1", "rut": "11111111-1", "email": "c@test.cl"}
-    r = client.post(f"{API}/parties", json=payload)
-    assert r.status_code == 200, r.text
-    d = r.json()
-    assert d["business_name"] == "TEST_Cliente_1"
-    assert d["kind"] == "cliente"
-    assert "id" in d
-    state["party_cliente_id"] = d["id"]
-
-
-def test_create_party_proveedor(client):
-    payload = {"kind": "proveedor", "business_name": "TEST_Prov_1", "rut": "22222222-2"}
-    r = client.post(f"{API}/parties", json=payload)
-    assert r.status_code == 200
-    state["party_proveedor_id"] = r.json()["id"]
-
-
-def test_list_parties_filter_cliente(client):
-    r = client.get(f"{API}/parties", params={"kind": "cliente"})
-    assert r.status_code == 200
-    items = r.json()
-    assert all(p["kind"] == "cliente" for p in items)
-    assert any(p["id"] == state["party_cliente_id"] for p in items)
-
-
-def test_update_party(client):
-    pid = state["party_cliente_id"]
-    payload = {"kind": "cliente", "business_name": "TEST_Cliente_1_UPDATED", "rut": "11111111-1", "category": "preferido"}
-    r = client.put(f"{API}/parties/{pid}", json=payload)
-    assert r.status_code == 200
-    assert r.json()["business_name"] == "TEST_Cliente_1_UPDATED"
-    # Verify via list
-    r2 = client.get(f"{API}/parties", params={"kind": "cliente"})
-    found = [p for p in r2.json() if p["id"] == pid][0]
-    assert found["business_name"] == "TEST_Cliente_1_UPDATED"
-
-
-# ---------- Activities + auto bitacora ----------
-def test_create_activity_auto_event(client):
-    before_events = client.get(f"{API}/events").json()
-    before_count = len(before_events)
-    payload = {"title": "TEST_Act_1", "description": "tests", "priority": "alta",
-               "client_id": state["party_cliente_id"], "status": "pendiente"}
-    r = client.post(f"{API}/activities", json=payload)
-    assert r.status_code == 200, r.text
-    act = r.json()
-    state["activity_id"] = act["id"]
-    assert act["status"] == "pendiente"
-    # Event auto-created
-    events = client.get(f"{API}/events").json()
-    assert len(events) > before_count
-    assert any(e.get("activity_id") == act["id"] and e.get("kind") == "actividad" for e in events)
-
-
-def test_update_activity_status_triggers_event(client):
-    aid = state["activity_id"]
-    payload = {"title": "TEST_Act_1", "status": "en_proceso", "priority": "alta",
-               "client_id": state["party_cliente_id"]}
-    r = client.put(f"{API}/activities/{aid}", json=payload)
-    assert r.status_code == 200
-    assert r.json()["status"] == "en_proceso"
-    events = client.get(f"{API}/events", params={"activity_id": aid}).json()
-    assert any(e["kind"] == "cambio_estado" for e in events), events
-
-
-def test_list_activities_filter(client):
-    r = client.get(f"{API}/activities", params={"status": "en_proceso"})
-    assert r.status_code == 200
-    assert all(a["status"] == "en_proceso" for a in r.json())
-
-
-# ---------- Events manual ----------
-def test_create_manual_event(client):
-    r = client.post(f"{API}/events", json={"kind": "nota", "title": "TEST_Nota_Manual", "description": "x"})
-    assert r.status_code == 200
-    state["event_id"] = r.json()["id"]
-    assert r.json()["author_name"] == "Admin Prueba"
-
-
-def test_delete_event(client):
-    eid = state["event_id"]
-    r = client.delete(f"{API}/events/{eid}")
-    assert r.status_code == 200
-    assert r.json()["deleted"] == 1
-
-
-# ---------- Products & Movements ----------
-def test_create_product(client):
-    payload = {"sku": f"TEST-SKU-{int(time.time())}", "name": "TEST_Producto_1", "cost": 1000, "price": 2000,
-               "stock": 0, "min_stock": 5}
-    r = client.post(f"{API}/products", json=payload)
-    assert r.status_code == 200
-    state["product_id"] = r.json()["id"]
-
-
-def test_movement_entrada(client):
-    r = client.post(f"{API}/movements", json={"product_id": state["product_id"], "kind": "entrada", "quantity": 10})
-    assert r.status_code == 200
-    prods = client.get(f"{API}/products").json()
-    p = [x for x in prods if x["id"] == state["product_id"]][0]
-    assert p["stock"] == 10
-
-
-def test_movement_salida(client):
-    r = client.post(f"{API}/movements", json={"product_id": state["product_id"], "kind": "salida", "quantity": 3})
-    assert r.status_code == 200
-    p = [x for x in client.get(f"{API}/products").json() if x["id"] == state["product_id"]][0]
-    assert p["stock"] == 7
-
-
-def test_movement_ajuste_absolute(client):
-    r = client.post(f"{API}/movements", json={"product_id": state["product_id"], "kind": "ajuste", "quantity": 25})
-    assert r.status_code == 200
-    p = [x for x in client.get(f"{API}/products").json() if x["id"] == state["product_id"]][0]
-    assert p["stock"] == 25
-
-
-# ---------- Sales ----------
-def test_create_cotizacion_totals(client):
-    payload = {
-        "kind": "cotizacion",
-        "client_id": state["party_cliente_id"],
-        "client_name": "TEST_Cliente_1_UPDATED",
-        "items": [
-            {"description": "Item A", "quantity": 2, "unit_price": 50000},
-            {"description": "Item B", "quantity": 1, "unit_price": 30000},
-        ],
-    }
-    r = client.post(f"{API}/sales", json=payload)
-    assert r.status_code == 200, r.text
-    d = r.json()
-    assert d["subtotal"] == 130000
-    assert d["tax"] == round(130000 * 0.19)  # 24700
-    assert d["total"] == 130000 + d["tax"]
-    assert d["number"].startswith("COT-")
-    state["sale_id"] = d["id"]
-
-
-def test_create_factura_and_emit(client):
-    r = client.post(f"{API}/sales", json={"kind": "factura", "items": [{"description": "S", "quantity": 1, "unit_price": 100000}]})
+# ---------- Health ----------
+def test_root():
+    r = requests.get(f"{API}/")
     assert r.status_code == 200
     d = r.json()
-    assert d["number"].startswith("FAC-")
-    sid = d["id"]
-    r2 = client.put(f"{API}/sales/{sid}/status", params={"status": "emitida"})
-    assert r2.status_code == 200
-    # verify via list
-    sales = client.get(f"{API}/sales", params={"kind": "factura"}).json()
+    assert d.get("status") == "ok"
+
+
+def test_auth_me(jclient):
+    r = jclient.get(f"{API}/auth/me")
+    assert r.status_code == 200, r.text
+    assert r.json()["email"] == "admin@test.local"
+
+
+def test_unauth_blocked():
+    assert requests.get(f"{API}/workers").status_code == 401
+    assert requests.get(f"{API}/projects").status_code == 401
+
+
+# ---------- Workers ----------
+def test_workers_crud(jclient):
+    # Create
+    r = jclient.post(f"{API}/workers", json={
+        "name": "TEST_Worker_1", "rut": "33333333-3",
+        "position": "Operador", "hourly_rate": 8000, "active": True,
+    })
+    assert r.status_code == 200, r.text
+    w = r.json()
+    assert w["name"] == "TEST_Worker_1" and w["rut"] == "33333333-3"
+    assert w["hourly_rate"] == 8000
+    state["worker_id"] = w["id"]
+
+    # List
+    lr = jclient.get(f"{API}/workers")
+    assert lr.status_code == 200
+    assert any(x["id"] == w["id"] for x in lr.json())
+
+    # Update
+    ur = jclient.put(f"{API}/workers/{w['id']}", json={
+        "name": "TEST_Worker_1_UPD", "rut": "33333333-3",
+        "position": "Jefe Obra", "hourly_rate": 10000, "active": True,
+    })
+    assert ur.status_code == 200
+    assert ur.json()["name"] == "TEST_Worker_1_UPD"
+    assert ur.json()["hourly_rate"] == 10000
+
+
+# ---------- Client party (needed for projects + sales) ----------
+def test_create_client_party(jclient):
+    r = jclient.post(f"{API}/parties", json={
+        "kind": "cliente", "business_name": "TEST_Cliente_REN", "rut": "77777777-7",
+    })
+    assert r.status_code == 200
+    state["client_id"] = r.json()["id"]
+
+
+# ---------- Projects ----------
+def test_projects_crud_autoname(jclient):
+    r = jclient.post(f"{API}/projects", json={
+        "code": f"TEST-P-{int(time.time())}", "name": "TEST_Proyecto_1",
+        "client_id": state["client_id"], "budget": 5000000, "status": "activo",
+    })
+    assert r.status_code == 200, r.text
+    p = r.json()
+    assert p["client_name"] == "TEST_Cliente_REN"  # auto-resolved
+    assert p["name"] == "TEST_Proyecto_1"
+    state["project_id"] = p["id"]
+
+    # List
+    lr = jclient.get(f"{API}/projects").json()
+    assert any(x["id"] == p["id"] and x["client_name"] == "TEST_Cliente_REN" for x in lr)
+
+    # Update
+    ur = jclient.put(f"{API}/projects/{p['id']}", json={
+        "code": p["code"], "name": "TEST_Proyecto_1_UPD",
+        "client_id": state["client_id"], "budget": 6000000, "status": "activo",
+    })
+    assert ur.status_code == 200
+    assert ur.json()["name"] == "TEST_Proyecto_1_UPD"
+
+
+# ---------- Files: upload + download ----------
+def test_file_upload_and_download(client):
+    pdf_bytes = b"%PDF-1.4\n% TEST file\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
+    files = {"file": ("test.pdf", io.BytesIO(pdf_bytes), "application/pdf")}
+    # Must not have JSON content-type header for multipart
+    sess = requests.Session()
+    sess.headers.update({"Authorization": f"Bearer {SESSION_TOKEN}"})
+    r = sess.post(f"{API}/files/upload", files=files)
+    assert r.status_code == 200, r.text
+    fr = r.json()
+    assert fr["filename"] == "test.pdf"
+    assert fr["content_type"] == "application/pdf"
+    assert fr["size"] == len(pdf_bytes)
+    assert fr.get("file_id") and fr.get("storage_path")
+    state["file_id"] = fr["file_id"]
+
+    # Download
+    dr = sess.get(f"{API}/files/{fr['file_id']}/download")
+    assert dr.status_code == 200
+    assert dr.content == pdf_bytes
+    assert "pdf" in dr.headers.get("Content-Type", "").lower()
+
+
+# ---------- Sale with attachment ----------
+def test_sale_attachment(jclient):
+    r = jclient.post(f"{API}/sales", json={
+        "kind": "cotizacion", "client_id": state["client_id"], "client_name": "TEST_Cliente_REN",
+        "items": [{"description": "Servicio", "quantity": 1, "unit_price": 50000}],
+    })
+    assert r.status_code == 200
+    sid = r.json()["id"]
+    state["sale_id"] = sid
+
+    # Attach file
+    ar = jclient.put(f"{API}/sales/{sid}/attachment", params={"file_id": state["file_id"]})
+    assert ar.status_code == 200, ar.text
+
+    # Verify attachment_name appears
+    sales = jclient.get(f"{API}/sales").json()
     found = [s for s in sales if s["id"] == sid][0]
-    assert found["status"] == "emitida"
-    assert found["issued_at"] is not None
-    state["factura_id"] = sid
+    assert found.get("attachment_id") == state["file_id"]
+    assert found.get("attachment_name") == "test.pdf"
 
 
-# ---------- Time entries ----------
-def test_time_entry_cost_calculation(client):
-    payload = {"date": "2026-01-15", "regular_hours": 8, "overtime_hours": 2, "hourly_rate": 10000,
-               "activity_id": state["activity_id"], "activity_title": "TEST_Act_1"}
-    r = client.post(f"{API}/time-entries", json=payload)
-    assert r.status_code == 200
+# ---------- Rendiciones ----------
+def test_rendicion_create_totals(jclient):
+    payload = {
+        "project_id": state["project_id"],
+        "worker_id": state["worker_id"],
+        "date": "2026-01-15",
+        "items": [
+            {"concept": "alojamiento", "amount": 50000, "description": "Hotel"},
+            {"concept": "transporte", "amount": 20000, "description": "Taxi",
+             "attachment_id": state["file_id"], "attachment_name": "test.pdf"},
+        ],
+        "status": "borrador",
+    }
+    r = jclient.post(f"{API}/rendiciones", json=payload)
+    assert r.status_code == 200, r.text
     d = r.json()
-    assert d["cost"] == 8 * 10000 + 2 * 10000 * 1.5  # 110000
-    assert d["user_name"] == "Admin Prueba"
+    assert d["total"] == 70000
+    assert d["number"].startswith("REN-")
+    assert d["project_name"], "project_name should be resolved"
+    assert d["worker_name"] == "TEST_Worker_1_UPD"
+    assert len(d["items"]) == 2
+    # attachment_name persists
+    transp = [i for i in d["items"] if i["concept"] == "transporte"][0]
+    assert transp["attachment_id"] == state["file_id"]
+    assert transp["attachment_name"] == "test.pdf"
+    state["rendicion_id"] = d["id"]
+
+
+def test_rendicion_status_update(jclient):
+    rid = state["rendicion_id"]
+    r = jclient.put(f"{API}/rendiciones/{rid}/status", params={"status": "enviada"})
+    assert r.status_code == 200
+    # Verify
+    lst = jclient.get(f"{API}/rendiciones").json()
+    found = [x for x in lst if x["id"] == rid][0]
+    assert found["status"] == "enviada"
+
+
+# ---------- Activities w/ worker+project ----------
+def test_activity_with_worker_project(jclient):
+    r = jclient.post(f"{API}/activities", json={
+        "title": "TEST_Act_WP", "priority": "alta", "status": "pendiente",
+        "client_id": state["client_id"], "worker_id": state["worker_id"],
+        "project_id": state["project_id"],
+    })
+    assert r.status_code == 200, r.text
+    a = r.json()
+    # worker_name should auto-resolve
+    assert a.get("worker_name") == "TEST_Worker_1_UPD", a
+    state["activity_id"] = a["id"]
+
+
+# ---------- Time entries w/ worker+project ----------
+def test_time_entry_cost_and_worker_name(jclient):
+    r = jclient.post(f"{API}/time-entries", json={
+        "date": "2026-01-16", "regular_hours": 8, "overtime_hours": 2,
+        "hourly_rate": 10000, "worker_id": state["worker_id"],
+        "project_id": state["project_id"], "activity_id": state["activity_id"],
+    })
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["cost"] == 110000
+    assert d.get("worker_name") == "TEST_Worker_1_UPD"
     state["time_id"] = d["id"]
 
 
-# ---------- Dashboard ----------
-def test_dashboard_kpis(client):
-    r = client.get(f"{API}/dashboard/kpis")
+# ---------- Dashboard KPIs (new fields) ----------
+def test_dashboard_kpis_new_fields(jclient):
+    r = jclient.get(f"{API}/dashboard/kpis")
     assert r.status_code == 200
     d = r.json()
-    for k in ["revenue", "labor_cost", "profitability", "receivable", "activities_pending",
-              "activities_unbilled", "low_stock", "clients", "by_status", "recent_events"]:
-        assert k in d, f"Missing key: {k}"
-    assert isinstance(d["by_status"], dict)
-    assert isinstance(d["recent_events"], list)
-    # factura emitida -> revenue >= 119000, receivable >= 119000
-    assert d["revenue"] >= 119000
-    assert d["receivable"] >= 119000
-    assert d["labor_cost"] >= 110000
-    assert d["clients"] >= 1
+    for k in ["expenses", "workers", "projects", "revenue", "labor_cost", "profitability"]:
+        assert k in d, f"Missing KPI: {k}"
+    assert d["workers"] >= 1
+    assert d["projects"] >= 1
+
+
+# ---------- Analytics: margins ----------
+def test_analytics_margins(jclient):
+    r = jclient.get(f"{API}/analytics/margins")
+    assert r.status_code == 200
+    d = r.json()
+    assert "by_client" in d and "by_project" in d
+    assert isinstance(d["by_client"], list) and isinstance(d["by_project"], list)
+    # Validate shape if any rows
+    for row in (d["by_client"] + d["by_project"]):
+        for k in ["id", "name", "revenue", "cost", "margin", "margin_pct"]:
+            assert k in row, f"Margin row missing {k}: {row}"
+
+
+# ---------- Report exports ----------
+REPORTS = [
+    ("rendiciones.xlsx", "spreadsheetml"),
+    ("rendiciones.pdf", "pdf"),
+    ("financiero.xlsx", "spreadsheetml"),
+    ("financiero.pdf", "pdf"),
+    ("actividades.xlsx", "spreadsheetml"),
+    ("actividades.pdf", "pdf"),
+    ("ventas.xlsx", "spreadsheetml"),
+    ("ventas.pdf", "pdf"),
+    ("hhee.xlsx", "spreadsheetml"),
+    ("hhee.pdf", "pdf"),
+]
+
+
+@pytest.mark.parametrize("name,ctype", REPORTS)
+def test_report_download(jclient, name, ctype):
+    r = jclient.get(f"{API}/reports/{name}")
+    assert r.status_code == 200, f"{name} -> {r.status_code} {r.text[:200]}"
+    ct = r.headers.get("Content-Type", "").lower()
+    assert ctype in ct, f"{name} content-type={ct}"
+    assert len(r.content) > 100, f"{name} body too small"
+    # Sanity-check magic bytes
+    if name.endswith(".pdf"):
+        assert r.content[:4] == b"%PDF", f"{name} bad PDF header"
+    else:
+        assert r.content[:2] == b"PK", f"{name} bad XLSX/ZIP header"
 
 
 # ---------- Cleanup ----------
-def test_cleanup_delete(client):
-    if "time_id" in state:
-        client.delete(f"{API}/time-entries/{state['time_id']}")
-    if "sale_id" in state:
-        client.delete(f"{API}/sales/{state['sale_id']}")
-    if "factura_id" in state:
-        client.delete(f"{API}/sales/{state['factura_id']}")
-    if "product_id" in state:
-        client.delete(f"{API}/products/{state['product_id']}")
-    if "activity_id" in state:
-        r = client.delete(f"{API}/activities/{state['activity_id']}")
-        assert r.status_code == 200
-    if "party_cliente_id" in state:
-        client.delete(f"{API}/parties/{state['party_cliente_id']}")
-    if "party_proveedor_id" in state:
-        client.delete(f"{API}/parties/{state['party_proveedor_id']}")
+def test_cleanup(jclient):
+    for key, path in [
+        ("time_id", "/time-entries/"),
+        ("activity_id", "/activities/"),
+        ("rendicion_id", "/rendiciones/"),
+        ("sale_id", "/sales/"),
+        ("project_id", "/projects/"),
+        ("worker_id", "/workers/"),
+        ("client_id", "/parties/"),
+        ("file_id", "/files/"),
+    ]:
+        if key in state:
+            try:
+                jclient.delete(f"{API}{path}{state[key]}")
+            except Exception:
+                pass
