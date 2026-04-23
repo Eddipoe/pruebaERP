@@ -25,19 +25,21 @@ const STATUS_COLOR = {
 export default function Ventas() {
   const [docs, setDocs] = useState([]);
   const [clients, setClients] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState(null);
   const [form, setForm] = useState({
-    kind: 'cotizacion', client_id: '', client_name: '',
+    kind: 'cotizacion', client_id: '', client_name: '', project_id: '',
     items: [{ description: '', quantity: 1, unit_price: 0 }],
     status: 'borrador',
+    attachment_id: null, attachment_name: null,
   });
 
   const load = async () => {
     setLoading(true);
-    const [d, c] = await Promise.all([api.get('/sales'), api.get('/parties?kind=cliente')]);
-    setDocs(d.data); setClients(c.data);
+    const [d, c, p] = await Promise.all([api.get('/sales'), api.get('/parties?kind=cliente'), api.get('/projects')]);
+    setDocs(d.data); setClients(c.data); setProjects(p.data);
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
@@ -63,13 +65,14 @@ export default function Ventas() {
     const payload = {
       ...form,
       client_id: form.client_id || null,
+      project_id: form.project_id || null,
       client_name: client?.business_name || form.client_name || null,
     };
     try {
       await api.post('/sales', payload);
       toast.success('Documento creado');
       setOpen(false);
-      setForm({ kind: 'cotizacion', client_id: '', client_name: '', items: [{ description: '', quantity: 1, unit_price: 0 }], status: 'borrador' });
+      setForm({ kind: 'cotizacion', client_id: '', client_name: '', project_id: '', items: [{ description: '', quantity: 1, unit_price: 0 }], status: 'borrador', attachment_id: null, attachment_name: null });
       load();
     } catch { toast.error('Error al crear'); }
   };
@@ -141,7 +144,7 @@ export default function Ventas() {
         title="Ventas"
         subtitle="Cotizaciones, prefacturas, facturas y boletas con IVA al 19%."
         actions={
-          <Button onClick={() => setOpen(true)} className="bg-slate-900 hover:bg-slate-800" data-testid="new-sale-btn">
+          <Button onClick={() => setOpen(true)} className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="new-sale-btn">
             <Plus className="h-4 w-4 mr-1"/> Nuevo documento
           </Button>
         }
@@ -188,6 +191,16 @@ export default function Ventas() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="col-span-2">
+                <Label>Proyecto</Label>
+                <Select value={form.project_id || 'none'} onValueChange={(v) => setForm({ ...form, project_id: v === 'none' ? '' : v })}>
+                  <SelectTrigger><SelectValue placeholder="Sin proyecto"/></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Sin proyecto</SelectItem>
+                    {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.code} · {p.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -223,9 +236,17 @@ export default function Ventas() {
               </Select>
             </div>
 
+            <div>
+              <Label>Documento adjunto (PDF, imagen)</Label>
+              <FileUpload
+                value={form.attachment_id ? { file_id: form.attachment_id, filename: form.attachment_name } : null}
+                onChange={(ref) => setForm({ ...form, attachment_id: ref?.file_id || null, attachment_name: ref?.filename || null })}
+              />
+            </div>
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button type="submit" className="bg-slate-900 hover:bg-slate-800" data-testid="save-sale">Crear documento</Button>
+              <Button type="submit" className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="save-sale">Crear documento</Button>
             </DialogFooter>
           </form>
         </DialogContent>

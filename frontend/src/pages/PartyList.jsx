@@ -62,7 +62,7 @@ export default function PartyList({ kind, title, overline, subtitle }) {
         title={title}
         subtitle={subtitle}
         actions={
-          <Button onClick={openNew} className="bg-slate-900 hover:bg-slate-800" data-testid={`new-${kind}-btn`}>
+          <Button onClick={openNew} className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid={`new-${kind}-btn`}>
             <Plus className="h-4 w-4 mr-1" /> Nuevo
           </Button>
         }
@@ -143,7 +143,7 @@ export default function PartyList({ kind, title, overline, subtitle }) {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button type="submit" className="bg-slate-900 hover:bg-slate-800" data-testid="save-party">Guardar</Button>
+              <Button type="submit" className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="save-party">Guardar</Button>
             </DialogFooter>
           </form>
         </DialogContent>

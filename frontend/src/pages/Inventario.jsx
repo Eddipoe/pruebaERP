@@ -86,7 +86,7 @@ export default function Inventario() {
             <Button variant="outline" onClick={() => setMovOpen(true)} data-testid="new-movement-btn">
               <ArrowDownUp className="h-4 w-4 mr-1"/> Movimiento
             </Button>
-            <Button onClick={openNew} className="bg-slate-900 hover:bg-slate-800" data-testid="new-product-btn">
+            <Button onClick={openNew} className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="new-product-btn">
               <Plus className="h-4 w-4 mr-1"/> Nuevo producto
             </Button>
           </div>
@@ -195,7 +195,7 @@ export default function Inventario() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setProdOpen(false)}>Cancelar</Button>
-              <Button type="submit" className="bg-slate-900 hover:bg-slate-800" data-testid="save-product">Guardar</Button>
+              <Button type="submit" className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="save-product">Guardar</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -227,7 +227,7 @@ export default function Inventario() {
             <div><Label>Motivo</Label><Textarea rows={2} value={mov.reason} onChange={(e) => setMov({ ...mov, reason: e.target.value })}/></div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setMovOpen(false)}>Cancelar</Button>
-              <Button type="submit" className="bg-slate-900 hover:bg-slate-800" data-testid="save-movement">Registrar</Button>
+              <Button type="submit" className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="save-movement">Registrar</Button>
             </DialogFooter>
           </form>
         </DialogContent>

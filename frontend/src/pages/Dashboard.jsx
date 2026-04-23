@@ -90,7 +90,7 @@ export default function Dashboard() {
                   <span className="tabular-nums text-slate-700 font-medium">{v}</span>
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-slate-900 rounded-full tr" style={{ width: `${(v / maxStatus) * 100}%` }} />
+                  <div className="h-full bg-cibernos-blue rounded-full tr" style={{ width: `${(v / maxStatus) * 100}%` }} />
                 </div>
               </div>
             ))}
@@ -111,7 +111,7 @@ export default function Dashboard() {
           <ul className="space-y-4">
             {data.recent_events?.map((e) => (
               <li key={e.id} className="flex gap-3">
-                <div className="h-2 w-2 mt-2 rounded-full bg-slate-900 shrink-0" />
+                <div className="h-2 w-2 mt-2 rounded-full bg-cibernos-green shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium text-slate-900 truncate">{e.title}</div>
                   <div className="text-xs text-slate-500">

@@ -44,8 +44,11 @@ export default function Actividades() {
   const openEdit = (row) => {
     setEditing(row);
     setForm({
-      title: row.title, description: row.description || '', client_id: row.client_id || '',
-      assignee_name: row.assignee_name || '', status: row.status, priority: row.priority,
+      title: row.title, description: row.description || '',
+      client_id: row.client_id || '',
+      project_id: row.project_id || '',
+      worker_id: row.worker_id || '',
+      status: row.status, priority: row.priority,
       due_date: row.due_date || '',
     });
     setOpen(true);
@@ -54,7 +57,13 @@ export default function Actividades() {
   const submit = async (e) => {
     e.preventDefault();
     if (!form.title.trim()) return toast.error('El título es obligatorio');
-    const payload = { ...form, client_id: form.client_id || null, due_date: form.due_date || null };
+    const payload = {
+      ...form,
+      client_id: form.client_id || null,
+      project_id: form.project_id || null,
+      worker_id: form.worker_id || null,
+      due_date: form.due_date || null,
+    };
     try {
       if (editing) {
         await api.put(`/activities/${editing.id}`, payload);
@@ -85,7 +94,7 @@ export default function Actividades() {
         title="Actividades"
         subtitle="Gestiona tickets, asignaciones y el ciclo de vida operativo."
         actions={
-          <Button onClick={openNew} className="bg-slate-900 hover:bg-slate-800" data-testid="new-activity-btn">
+          <Button onClick={openNew} className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="new-activity-btn">
             <Plus className="h-4 w-4 mr-1" /> Nueva actividad
           </Button>
         }
@@ -130,11 +139,12 @@ export default function Actividades() {
             )}
             {filtered.map((row) => {
               const client = clients.find((c) => c.id === row.client_id);
+              const project = projects.find((p) => p.id === row.project_id);
               return (
                 <TableRow key={row.id} data-testid={`activity-row-${row.id}`}>
                   <TableCell className="font-medium text-slate-900">{row.title}</TableCell>
                   <TableCell className="text-slate-600">{client?.business_name || '—'}</TableCell>
-                  <TableCell className="text-slate-600">{row.assignee_name || '—'}</TableCell>
+                  <TableCell className="text-slate-600">{row.worker_name || '—'}</TableCell>
                   <TableCell><StatusBadge status={row.status} /></TableCell>
                   <TableCell><PriorityBadge priority={row.priority} /></TableCell>
                   <TableCell className="text-slate-600 tabular-nums">{formatDateCL(row.due_date)}</TableCell>
@@ -175,8 +185,24 @@ export default function Actividades() {
                 </Select>
               </div>
               <div>
+                <Label>Proyecto</Label>
+                <Select value={form.project_id || 'none'} onValueChange={(v) => setForm({ ...form, project_id: v === 'none' ? '' : v })}>
+                  <SelectTrigger><SelectValue placeholder="Sin proyecto"/></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Sin proyecto</SelectItem>
+                    {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.code} · {p.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label>Responsable</Label>
-                <Input value={form.assignee_name} onChange={(e) => setForm({ ...form, assignee_name: e.target.value })} placeholder="Nombre técnico" />
+                <Select value={form.worker_id || 'none'} onValueChange={(v) => setForm({ ...form, worker_id: v === 'none' ? '' : v })}>
+                  <SelectTrigger><SelectValue placeholder="Sin asignar"/></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Sin asignar</SelectItem>
+                    {workers.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label>Estado</Label>
@@ -203,7 +229,7 @@ export default function Actividades() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button type="submit" className="bg-slate-900 hover:bg-slate-800" data-testid="save-activity">Guardar</Button>
+              <Button type="submit" className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="save-activity">Guardar</Button>
             </DialogFooter>
           </form>
         </DialogContent>

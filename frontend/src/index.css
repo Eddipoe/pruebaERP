@@ -29,7 +29,7 @@ code, pre, .mono {
         --card-foreground: 222 47% 11%;
         --popover: 0 0% 100%;
         --popover-foreground: 222 47% 11%;
-        --primary: 222 91% 50%;
+        --primary: 208 85% 29%;
         --primary-foreground: 0 0% 100%;
         --secondary: 210 40% 96%;
         --secondary-foreground: 222 47% 11%;
@@ -41,8 +41,10 @@ code, pre, .mono {
         --destructive-foreground: 0 0% 100%;
         --border: 214 32% 91%;
         --input: 214 32% 91%;
-        --ring: 222 91% 50%;
+        --ring: 208 85% 29%;
         --radius: 0.5rem;
+        --cibernos-blue: #0B4E8A;
+        --cibernos-green: #9ACA3C;
     }
 }
 
@@ -62,7 +64,7 @@ code, pre, .mono {
 .tr { transition: all 200ms ease-in-out; }
 
 /* Selection */
-::selection { background: #0047FF; color: #fff; }
+::selection { background: #0B4E8A; color: #fff; }
 
 @layer base {
     [data-debug-wrapper="true"] { display: contents !important; }

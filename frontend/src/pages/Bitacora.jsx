@@ -59,7 +59,7 @@ export default function Bitacora() {
         title="Bitácora de sucesos"
         subtitle="Registro cronológico de incidentes, observaciones y eventos operativos."
         actions={
-          <Button onClick={() => setOpen(true)} className="bg-slate-900 hover:bg-slate-800" data-testid="new-event-btn">
+          <Button onClick={() => setOpen(true)} className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="new-event-btn">
             <Plus className="h-4 w-4 mr-1" /> Registrar suceso
           </Button>
         }
@@ -125,7 +125,7 @@ export default function Bitacora() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button type="submit" className="bg-slate-900 hover:bg-slate-800" data-testid="save-event">Registrar</Button>
+              <Button type="submit" className="bg-cibernos-blue hover:bg-cibernos-blue-dark" data-testid="save-event">Registrar</Button>
             </DialogFooter>
           </form>
         </DialogContent>

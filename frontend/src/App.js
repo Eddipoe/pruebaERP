@@ -15,10 +15,13 @@ import Proveedores from './pages/Proveedores';
 import Inventario from './pages/Inventario';
 import Ventas from './pages/Ventas';
 import Horas from './pages/Horas';
+import Trabajadores from './pages/Trabajadores';
+import Proyectos from './pages/Proyectos';
+import Rendiciones from './pages/Rendiciones';
+import Informes from './pages/Informes';
 
 function AppRouter() {
   const location = useLocation();
-  // Handle OAuth callback at any route - session_id arrives in hash fragment
   if (location.hash?.includes('session_id=')) {
     return <AuthCallback />;
   }
@@ -36,11 +39,15 @@ function AppRouter() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/actividades" element={<Actividades />} />
         <Route path="/bitacora" element={<Bitacora />} />
+        <Route path="/proyectos" element={<Proyectos />} />
+        <Route path="/horas" element={<Horas />} />
+        <Route path="/ventas" element={<Ventas />} />
+        <Route path="/rendiciones" element={<Rendiciones />} />
+        <Route path="/inventario" element={<Inventario />} />
         <Route path="/clientes" element={<Clientes />} />
         <Route path="/proveedores" element={<Proveedores />} />
-        <Route path="/inventario" element={<Inventario />} />
-        <Route path="/ventas" element={<Ventas />} />
-        <Route path="/horas" element={<Horas />} />
+        <Route path="/trabajadores" element={<Trabajadores />} />
+        <Route path="/informes" element={<Informes />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
